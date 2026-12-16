@@ -92,17 +92,18 @@ function getOcrWorker() {
   return worker;
 }
 
-function requestOcr(dataUrl: string, pageWidth: number, pageHeight: number) {
+function requestOcr(image: Blob, pageWidth: number, pageHeight: number) {
   const worker = getOcrWorker();
   const id = ++nextOcrRequestId;
   return new Promise<OfflineOcrResult>((resolve, reject) => {
     pendingOcrRequests.set(id, { resolve, reject });
-    try {
-      worker.postMessage({ id, dataUrl, pageWidth, pageHeight });
-    } catch (error) {
+    image.arrayBuffer().then((imageBytes) => {
+      if (!pendingOcrRequests.has(id)) return;
+      worker.postMessage({ id, imageBytes, pageWidth, pageHeight }, [imageBytes]);
+    }).catch((error: unknown) => {
       pendingOcrRequests.delete(id);
-      reject(error instanceof Error ? error : new Error("Offline OCR request could not be sent."));
-    }
+      reject(error instanceof Error ? error : new Error("Offline OCR image could not be prepared."));
+    });
   });
 }
 
@@ -153,6 +154,6 @@ export async function segmentPdfPage(source: string | ArrayBuffer, pageNumber: n
   }
 }
 
-export function recognizePageImage(dataUrl: string, pageWidth: number, pageHeight: number) {
-  return requestOcr(dataUrl, pageWidth, pageHeight);
+export function recognizePageImage(image: Blob, pageWidth: number, pageHeight: number) {
+  return requestOcr(image, pageWidth, pageHeight);
 }
