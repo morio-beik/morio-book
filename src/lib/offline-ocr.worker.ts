@@ -14,7 +14,7 @@ async function getOcrModel() {
   modelPromise ??= OcriaNano.fromUrl({
     baseUrl: "/ocria-nano",
     scripts: ["latin", "rtl"],
-    layout: true,
+    layout: false,
     verify: false,
   }).catch((error: unknown) => {
     modelPromise = null;
@@ -23,28 +23,18 @@ async function getOcrModel() {
   return modelPromise;
 }
 
-function dataUrlToBytes(dataUrl: string) {
-  const encoded = dataUrl.slice(dataUrl.indexOf(",") + 1);
-  const binary = atob(encoded);
-  const bytes = new Uint8Array(binary.length);
-  for (let index = 0; index < binary.length; index += 1) {
-    bytes[index] = binary.charCodeAt(index);
-  }
-  return bytes;
-}
-
-async function recognizePageImage(dataUrl: string, pageWidth: number, pageHeight: number): Promise<OfflineOcrResult> {
+async function recognizePageImage(imageBytes: ArrayBuffer, pageWidth: number, pageHeight: number): Promise<OfflineOcrResult> {
   const model = await getOcrModel();
   const parser = LiteParse.withOcriaNano({
     ocrEnabled: true,
     ocrLanguage: "eng",
     outputFormat: "json",
-    extractBlocks: true,
+    extractBlocks: false,
     quiet: true,
     dpi: 150,
   }, model);
   try {
-    const result = await parser.parse(dataUrlToBytes(dataUrl));
+    const result = await parser.parse(new Uint8Array(imageBytes));
     const parsedPage = result.pages[0];
     if (!parsedPage) return { text: "", items: [] };
 
@@ -122,7 +112,7 @@ async function recognizePageImage(dataUrl: string, pageWidth: number, pageHeight
 
 type OcrWorkerRequest = {
   id: number;
-  dataUrl: string;
+  imageBytes: ArrayBuffer;
   pageWidth: number;
   pageHeight: number;
 };
@@ -139,9 +129,9 @@ const workerScope = globalThis as unknown as {
 };
 
 workerScope.addEventListener("message", async (event) => {
-  const { id, dataUrl, pageWidth, pageHeight } = event.data;
+  const { id, imageBytes, pageWidth, pageHeight } = event.data;
   try {
-    const result = await recognizePageImage(dataUrl, pageWidth, pageHeight);
+    const result = await recognizePageImage(imageBytes, pageWidth, pageHeight);
     workerScope.postMessage({ id, result });
   } catch (error) {
     workerScope.postMessage({

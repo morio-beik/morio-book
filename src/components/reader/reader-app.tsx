@@ -182,7 +182,7 @@ function ReaderShell() {
   const [translatedPageText, setTranslatedPageText] = useState<string | null>(null);
   const [pageBlocks, setPageBlocks] = useState<TextBlock[]>([]);
   const [pageBlocksPage, setPageBlocksPage] = useState(0);
-  const [pageImage, setPageImage] = useState<string | null>(null);
+  const [pageImage, setPageImage] = useState<Blob | null>(null);
   const [pageImagePage, setPageImagePage] = useState(0);
   const [pageImageSize, setPageImageSize] = useState({ width: 0, height: 0 });
   const [ocrRunning, setOcrRunning] = useState(false);

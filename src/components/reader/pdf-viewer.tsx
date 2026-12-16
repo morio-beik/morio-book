@@ -45,7 +45,7 @@ type PdfViewerProps = {
   onBookmarks?: (bookmarks: PdfBookmark[]) => void;
   onSelection: (payload: SelectionPayload | null) => void;
   onPageText?: (text: string) => void;
-  onPageImage?: (imageDataUrl: string, pageWidth: number, pageHeight: number, pageNumber: number) => void;
+  onPageImage?: (image: Blob, pageWidth: number, pageHeight: number, pageNumber: number) => void;
   onTextItems?: (items: string[]) => void;
   onTextBlocks?: (blocks: TextBlock[], pageNumber: number) => void;
   translatedBlocks?: Array<TextBlock & { translation: string }> | null;
@@ -258,7 +258,9 @@ export function PdfViewer({
           .map((item) => ("str" in item && typeof item.str === "string" ? item.str : ""))
           .filter(Boolean),
       );
-      onPageImage?.(canvas.toDataURL("image/png"), viewport.width, viewport.height, page);
+      canvas.toBlob((image) => {
+        if (image) onPageImage?.(image, viewport.width, viewport.height, page);
+      }, "image/png");
       const blocks: TextBlock[] = [];
       let pendingLineBreak = false;
       for (const item of textContent.items) {
